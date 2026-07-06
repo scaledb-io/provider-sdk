@@ -1,12 +1,14 @@
 # Contributing to provider-sdk
 
-Thanks for contributing. This repo is the scaffolding + reusable chassis used to
-build OpenEverest providers. A few conventions keep changes clean and mergeable.
+Thanks for contributing. This repo is the `provider-sdk` CLI plus the scaffold
+template (`internal/scaffold/_template/`) used to generate OpenEverest providers.
+A few conventions keep changes clean and mergeable.
 
 ## Developer Certificate of Origin (DCO)
 
-Every commit must be signed off. This certifies you have the right to submit the
-change under the project's license (see the [DCO](https://developercertificate.org/)).
+Please sign off every commit. This certifies you have the right to submit the
+change under the project's license (see the
+[DCO](https://developercertificate.org/)).
 
 Sign off with:
 
@@ -14,39 +16,46 @@ Sign off with:
 git commit -s -m "your message"
 ```
 
-This appends a `Signed-off-by: Your Name <you@example.com>` line. Commits without
-it will be blocked by the DCO check. To sign off a range you already committed:
+This appends a `Signed-off-by: Your Name <you@example.com>` line. To sign off a
+range you already committed:
 
 ```bash
 git rebase --signoff <base>
 ```
 
-## Local checks (mirror CI 1:1)
+## Local checks (SDK repo)
 
-Run these before opening a PR:
+Before opening a PR against this repo, run:
 
 ```bash
-make generate   # RBAC manifests, provider spec, Helm chart files — must be clean
-make build      # compiles the CLI
-make lint       # golangci-lint (same version as CI — do not let it drift)
-make test       # unit tests
+make build   # compiles the provider-sdk CLI
+make test    # runs unit tests
 ```
 
-If `make generate` produces a diff, commit it — CI verifies generated files are
-up to date.
+> Note: the SDK repo's root `Makefile` intentionally has only `build`, `install`,
+> and `test`. The richer targets (`make generate`, `make lint`, etc.) and the
+> golangci-lint version pinning live in the **scaffold template**
+> (`internal/scaffold/_template/Makefile`) — i.e. they apply to a *generated
+> provider*, not to this repo. Don't reference SDK-root `make generate`/`make
+> lint`; they don't exist here.
 
-## golangci-lint version
+## Scaffold template changes
 
-The lint version is pinned in **two** places that must always agree:
+Most user-facing behavior comes from `internal/scaffold/_template/`. If you touch
+the template:
 
-- `Makefile` → `GOLANGCI_LINT_VERSION`
-- the CI workflow → `golangci/golangci-lint-action` `version:`
-
-If you bump one, bump the other in the same PR.
+- Keep the `[[ .ProviderName ]]` (and other `[[ ... ]]`) delimiters intact —
+  they are resolved at scaffold time, not by Helm.
+- A generated provider's own tooling is what enforces lint/codegen/CI. In that
+  generated provider, `golangci-lint` is pinned in **two** places that must agree:
+  its `Makefile` (`GOLANGCI_LINT_VERSION`) and its CI workflow
+  (`golangci/golangci-lint-action` `version:`). If you bump one, bump the other.
+- Update `PROVIDER_DEVELOPMENT.md` when you change scaffold behavior contributors
+  rely on.
 
 ## Pull requests
 
 - Keep PRs focused; one logical change per PR where practical.
-- Update `PROVIDER_DEVELOPMENT.md` if you change scaffold behavior contributors
-  rely on.
 - Draft PRs are welcome for early feedback.
+- Note: this repo currently runs CI on tag pushes only (`release.yml`); there is
+  no pull-request CI gate, so validate locally before requesting review.

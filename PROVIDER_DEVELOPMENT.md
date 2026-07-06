@@ -1432,15 +1432,23 @@ shorten the `metadata.name` there.
 
 **Cause:** missing `packages: write` permission or GHCR login.
 
-**Fix (pre-configured):** the scaffold dev-image workflow already sets
+**Fix (pre-configured):** the scaffold dev-image workflow
+(`.github/workflows/release.yaml`, named "Build and Push Dev Image") already sets
 `permissions: packages: write` and logs into GHCR with `secrets.GITHUB_TOKEN`.
 If you fork the workflow, preserve both.
+
+> Note: probes use the named port `http`, which resolves to `.Values.service.port`
+> (default `8082`). The provider binary listens on `8082`. If you override
+> `service.port` without rebuilding the image to match, the probes will hit a port
+> the server isn't listening on — keep the two in sync.
 
 ### 6. PR blocked by DCO
 
 **Symptom:** the DCO check fails on your PR.
 
-**Fix (contributor-side):** sign off every commit — `git commit -s`. See
+**Fix (contributor-side):** sign off every commit — `git commit -s` — which adds
+a `Signed-off-by` line. Whether DCO is enforced by a check depends on the target
+repo's settings; signing off is the safe default regardless. See
 `CONTRIBUTING.md`.
 
 ### 7. Lint passes locally but fails in CI (golangci-lint drift)
