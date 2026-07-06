@@ -1369,6 +1369,92 @@ than silently emitting a broken Provider CR.
 
 ---
 
+## First-Run Gotchas / Troubleshooting
+
+A short field guide to the sharp edges contributors hit when standing up a
+provider for the first time. Most are already handled by the scaffold defaults
+(noted below); the remaining few are contributor-side and worth knowing before
+you lose an hour to them.
+
+### 1. Pod never becomes Ready (health probes)
+
+**Symptom:** the provider process is up, but the pod stays `0/1` / not Ready and
+liveness/readiness probes fail.
+
+**Cause:** probes pointed at the wrong endpoint. The provider runtime serves
+`/healthz` (liveness) and `/readyz` (readiness); a path like `/schema` returns
+404 and the probe never passes.
+
+**Fix:** the scaffold `charts/<provider>/values.yaml` now ships the correct paths
+(`/healthz` + `/readyz` on `port: http`). If you customize probes, keep those
+paths.
+
+### 2. Controller can't reconcile (RBAC)
+
+**Symptom:** the controller starts but fails to watch/update `Instance` or
+`Provider` resources; errors are quiet unless you read the events closely.
+
+**Cause:** missing RBAC for the `core.openeverest.io` API group.
+
+**Fix (pre-configured):** the scaffold base RBAC in `internal/provider/rbac.go`
+already grants `core.openeverest.io` (`instances`, `instances/status`,
+`instances/finalizers`, `providers`). Only add markers for **your operator's**
+resources, then run `make generate`. Don't remove the base group.
+
+### 3. Provider CR name vs Go `ProviderName`
+
+**Symptom:** everything looks correct in isolation, but nothing lines up at
+runtime — the registered provider name doesn't match the CR.
+
+**Cause:** the `Provider` custom resource `metadata.name` diverged from the
+`ProviderName` constant in Go.
+
+**Fix (single-sourced):** both derive from the scaffold's provider name
+(`.Values.provider.name` in the chart and `common.ProviderName` in
+`internal/common/spec.go`). Keep them in sync — don't hand-edit one without the
+other.
+
+### 4. k3d dev cluster silently fails to create (33-char limit)
+
+**Symptom:** `make dev`/`k3d cluster create` fails or hangs with no obvious
+error for a long provider name.
+
+**Cause:** k3d has a **33-character limit** on cluster names. A long provider
+name (plus the `-test` suffix and k3d's internal prefixes) can exceed it.
+
+**Fix (contributor-side):** keep the dev cluster name short. The scaffold uses
+`<provider>-test` in `dev/k3d_config.yaml`; if your provider name is long,
+shorten the `metadata.name` there.
+
+### 5. Dev image push fails (GHCR)
+
+**Symptom:** the build-and-push workflow fails on registry auth.
+
+**Cause:** missing `packages: write` permission or GHCR login.
+
+**Fix (pre-configured):** the scaffold dev-image workflow already sets
+`permissions: packages: write` and logs into GHCR with `secrets.GITHUB_TOKEN`.
+If you fork the workflow, preserve both.
+
+### 6. PR blocked by DCO
+
+**Symptom:** the DCO check fails on your PR.
+
+**Fix (contributor-side):** sign off every commit — `git commit -s`. See
+`CONTRIBUTING.md`.
+
+### 7. Lint passes locally but fails in CI (golangci-lint drift)
+
+**Symptom:** `make lint` is green locally, CI is red (or vice versa).
+
+**Cause:** the `golangci-lint` version in the Makefile drifted from the version
+pinned in CI.
+
+**Fix (aligned):** the scaffold pins the **same** version in both the Makefile
+(`GOLANGCI_LINT_VERSION`) and the CI workflow. If you bump it, bump both.
+
+---
+
 ## Checklist: What You Need for a Working Provider
 
 Use this checklist to track your progress:

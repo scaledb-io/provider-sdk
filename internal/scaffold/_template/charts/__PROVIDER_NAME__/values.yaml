@@ -76,14 +76,17 @@ resources:
 
 livenessProbe:
   httpGet:
-    path: /schema
+    # The provider runtime serves liveness on /healthz (NOT /schema — that path
+    # 404s and the pod never becomes Ready). See PROVIDER_DEVELOPMENT.md gotchas.
+    path: /healthz
     port: http
   initialDelaySeconds: 15
   periodSeconds: 20
 
 readinessProbe:
   httpGet:
-    path: /schema
+    # The provider runtime serves readiness on /readyz (NOT /schema).
+    path: /readyz
     port: http
   initialDelaySeconds: 5
   periodSeconds: 10
